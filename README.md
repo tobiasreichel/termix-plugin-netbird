@@ -1,3 +1,105 @@
-# New repo
+<div align="center">
 
-This repo was created by a Cursor cloud agent.
+<img src="https://termix.site/img/logo.svg" width="120" alt="Termix Logo" />
+
+<h1>NetBird</h1>
+
+<p>Import NetBird peers as SSH hosts in <a href="https://github.com/Termix-SSH/Termix">Termix</a></p>
+
+</div>
+
+<br />
+
+## Overview
+
+NetBird lists peers from a NetBird management API and imports or syncs them as Termix hosts.
+
+Each host is stored with:
+
+- the peer's name
+- the peer's NetBird IP (the overlay `ip`, not its public address)
+- SSH port 22, unless you set another port before the first import
+- online status from NetBird's `connected` field (the peer's connection to management)
+
+The access token is saved as a Termix user secret. It is not written into the repository, the host, or responses sent back to the browser.
+
+See [docs/index.md](docs/index.md) for day-to-day use.
+
+<br />
+
+## Install
+
+Needs Termix 26.11.2 or newer.
+
+1. In Termix, open **Plugins**.
+2. Install this plugin from the community registry once it is listed, **or** download a `netbird-1.0.0.tmxplug` release and use **Install from file**. Install from file needs **Plugin developer mode** (Settings → General) until the plugin is in a registry.
+3. Open **NetBird** from the sidebar.
+4. Press **Connection**, enter the management API URL and access token, and press **Save**.
+5. Press **Sync** to create or update hosts, or **Import** on one peer.
+
+You can also set the same fields under the plugin's user settings. The token field there is a Termix secret.
+
+The **Use NetBird** permission is granted to the built-in admin and user roles on install. Each person has their own URL and token.
+
+<br />
+
+## NetBird permissions
+
+The plugin calls `GET /api/peers` on the management API with `Authorization: Token <token>`. That is the [peers list](https://docs.netbird.io/api/resources/peers) from NetBird's public API. A self-hosted management service uses the same path. If you followed NetBird's advanced install, the API may be on port `33073`.
+
+Cloud's default URL is `https://api.netbird.io`.
+
+The token needs to be allowed to read peers. In NetBird's [user roles](https://docs.netbird.io/manage/team/user-roles) (as documented in November 2026):
+
+| Role          | Peers                                             | Can create a personal access token |
+| ------------- | ------------------------------------------------- | ---------------------------------- |
+| Owner         | Full                                              | Yes                                |
+| Admin         | Full                                              | Yes                                |
+| Network Admin | Read                                              | Yes                                |
+| Auditor       | Read                                              | No                                 |
+| User          | Only peers they own and peers they may connect to | No                                 |
+| Billing Admin | No                                                | No                                 |
+
+A personal access token has the same permissions as the user who created it. Owner, Admin and Network Admin create one under Users → their user → Access Tokens.
+
+For a read-only token that is not tied to a person, an Owner or Admin creates a service user with the Auditor role and an access token for that service user. See [service users and tokens](https://docs.netbird.io/manage/public-api).
+
+A User token, when that user is allowed to create one through a service user, only returns the peers that user can see. Sync then only imports those peers.
+
+The plugin does not change NetBird. It does not need permission to create peers, setup keys or users.
+
+<br />
+
+## What sync does not copy
+
+NetBird does not hand over an SSH password or key. After import, set the login on the host in Termix.
+
+Online status is the peer's connection to NetBird management, shown on the host and in the peer list. Termix leaves its own TCP status check off for these hosts, because that probe only succeeds when the Termix server can route to the NetBird IP. Turn the host's status check on yourself when this server is on the network.
+
+SSH to the imported IP has the same requirement: the Termix server, or a desktop app that is a NetBird peer, must be able to reach it.
+
+<br />
+
+## Develop
+
+Node 22.12 or newer (Node 24 matches the Termix plugin guide).
+
+```bash
+npm install
+npm test
+npm run typecheck
+npm run validate
+npm run build
+```
+
+To try it on a Termix server you administer, turn on Plugin developer mode, create an API key, then:
+
+```bash
+npx termix-plugin dev --server http://localhost:8080 --key tmx_your_key
+```
+
+<br />
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

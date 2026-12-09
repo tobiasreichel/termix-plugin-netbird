@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "tables": {
+    "links": {
+      "columns": {
+        "id": {
+          "type": "id",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "userId": {
+          "type": "refUser",
+          "length": 255,
+          "notNull": true
+        },
+        "peerId": {
+          "type": "varchar",
+          "length": 255,
+          "notNull": true
+        },
+        "hostId": {
+          "type": "integer",
+          "notNull": true
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "notNull": true,
+          "defaultNow": true
+        },
+        "updatedAt": {
+          "type": "timestamp",
+          "notNull": true,
+          "defaultNow": true
+        }
+      },
+      "indexes": [
+        {
+          "name": "idx_p_netbird_links_user_id",
+          "columns": [
+            "userId"
+          ]
+        },
+        {
+          "name": "idx_p_netbird_links_user_peer",
+          "columns": [
+            "userId",
+            "peerId"
+          ],
+          "unique": true
+        }
+      ]
+    }
+  }
+}

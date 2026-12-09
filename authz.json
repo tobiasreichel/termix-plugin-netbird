@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Termix-SSH/Termix/main/scripts/authz/authz.schema.json",
+  "routes": {
+    "GET /plugin-api/netbird/connection": {
+      "access": "user",
+      "permission": "netbird.use"
+    },
+    "PUT /plugin-api/netbird/connection": {
+      "access": "user",
+      "permission": "netbird.use",
+      "body": {
+        "apiUrl": "https://api.netbird.io",
+        "sshPort": 22,
+        "sshUsername": "root"
+      }
+    },
+    "GET /plugin-api/netbird/peers": {
+      "access": "user",
+      "permission": "netbird.use"
+    },
+    "POST /plugin-api/netbird/sync": {
+      "access": "user",
+      "permission": "netbird.use"
+    },
+    "POST /plugin-api/netbird/import": {
+      "access": "user",
+      "permission": "netbird.use",
+      "body": {
+        "peerIds": ["authz-peer"]
+      }
+    }
+  }
+}

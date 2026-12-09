@@ -1,0 +1,93 @@
+{
+  "plugin": {
+    "name": "NetBird",
+    "description": "List NetBird peers and import or sync them as Termix SSH hosts."
+  },
+  "tab": {
+    "title": "NetBird",
+    "empty": "No peers yet",
+    "emptyHint": "Save a management API URL and access token, then refresh.",
+    "notConfigured": "Connect NetBird",
+    "notConfiguredHint": "Add the management API URL and an access token. The token stays on the server.",
+    "search": "Search peers",
+    "noResults": "No peers match your search.",
+    "error": "Could not load peers.",
+    "connection": "Connection",
+    "sync": "Sync",
+    "import": "Import",
+    "imported": "Imported",
+    "refresh": "Refresh",
+    "noIp": "No NetBird IP"
+  },
+  "form": {
+    "title": "NetBird connection",
+    "apiUrl": "Management API URL",
+    "apiUrlHint": "Cloud is https://api.netbird.io. A self-hosted management URL is fine, including port 33073.",
+    "token": "Access token",
+    "tokenHint": "Leave blank to keep the saved token. Paste a new one to replace it.",
+    "tokenSaved": "A token is saved.",
+    "sshPort": "SSH port",
+    "sshPortHint": "Used the first time a peer is imported. Default is 22.",
+    "sshUsername": "SSH username",
+    "sshUsernameHint": "Used the first time a peer is imported. Default is root.",
+    "save": "Save"
+  },
+  "status": {
+    "online": "Online",
+    "offline": "Offline"
+  },
+  "toast": {
+    "saved": "Connection saved",
+    "saveFailed": "Could not save the connection",
+    "synced": "Synced {{created}} new and {{updated}} existing hosts",
+    "imported": "Imported {{created}} hosts",
+    "syncFailed": "Could not sync peers",
+    "importFailed": "Could not import that peer"
+  },
+  "permissions": {
+    "use": {
+      "title": "Use NetBird",
+      "description": "Save your own NetBird connection and import peers as hosts."
+    }
+  },
+  "settings": {
+    "user": {
+      "apiUrl": {
+        "label": "Management API URL",
+        "description": "NetBird management API, such as https://api.netbird.io or your self-hosted URL.",
+        "placeholder": "https://api.netbird.io"
+      },
+      "token": {
+        "label": "Access token",
+        "description": "Personal or service-user token. Sent only to your NetBird API as Authorization: Token."
+      },
+      "sshPort": {
+        "label": "SSH port",
+        "description": "Port set on a host the first time its peer is imported."
+      },
+      "sshUsername": {
+        "label": "SSH username",
+        "description": "Username set on a host the first time its peer is imported."
+      }
+    },
+    "host": {
+      "enabled": {
+        "label": "NetBird peer",
+        "description": "This host was imported from a NetBird peer."
+      },
+      "peerId": {
+        "label": "Peer id",
+        "description": "NetBird peer id this host was imported from."
+      },
+      "online": {
+        "label": "Online",
+        "description": "Whether the peer was connected to NetBird at the last sync."
+      }
+    }
+  },
+  "operations": {
+    "sync": {
+      "title": "Sync NetBird peers"
+    }
+  }
+}

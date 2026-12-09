@@ -1,0 +1,132 @@
+{
+  "id": "netbird",
+  "name": "NetBird",
+  "version": "1.0.0",
+  "description": "List NetBird peers and import or sync them as Termix SSH hosts.",
+  "author": {
+    "name": "Tobias Reichel",
+    "url": "https://github.com/tobiasreichel"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://origin.cursor.com/tobias-reichel/termix-plugin-netbird",
+  "docs": "https://origin.cursor.com/tobias-reichel/termix-plugin-netbird/tree/main/docs",
+  "category": "Networking",
+  "icon": "Waypoints",
+  "features": [
+    "Save a NetBird management API URL and access token",
+    "List peers with their NetBird IP and online status",
+    "Import peers as Termix SSH hosts",
+    "Sync name, NetBird IP and online status onto those hosts"
+  ],
+  "env": [],
+  "engine": {
+    "termix": ">=26.11.2-0",
+    "api": "^2.0.0"
+  },
+  "capabilities": [
+    "db:own",
+    "hosts:write",
+    "network:serve",
+    "network:outbound",
+    "ui:surface",
+    "operations:provide"
+  ],
+  "sandbox": {
+    "schedules": [],
+    "events": []
+  },
+  "contributes": {
+    "tabs": [
+      {
+        "id": "netbird",
+        "titleKey": "tab.title",
+        "icon": "Waypoints",
+        "openFrom": ["rail"]
+      }
+    ],
+    "permissions": [
+      {
+        "name": "use",
+        "titleKey": "permissions.use.title",
+        "descriptionKey": "permissions.use.description",
+        "defaultRoles": ["admin", "user"]
+      }
+    ],
+    "settings": {
+      "user": [
+        {
+          "key": "apiUrl",
+          "type": "string",
+          "labelKey": "settings.user.apiUrl.label",
+          "descriptionKey": "settings.user.apiUrl.description",
+          "placeholderKey": "settings.user.apiUrl.placeholder",
+          "default": "https://api.netbird.io"
+        },
+        {
+          "key": "token",
+          "type": "secret",
+          "labelKey": "settings.user.token.label",
+          "descriptionKey": "settings.user.token.description"
+        },
+        {
+          "key": "sshPort",
+          "type": "number",
+          "labelKey": "settings.user.sshPort.label",
+          "descriptionKey": "settings.user.sshPort.description",
+          "default": 22,
+          "min": 1,
+          "max": 65535
+        },
+        {
+          "key": "sshUsername",
+          "type": "string",
+          "labelKey": "settings.user.sshUsername.label",
+          "descriptionKey": "settings.user.sshUsername.description",
+          "default": "root"
+        }
+      ],
+      "host": {
+        "enableKey": "enabled",
+        "enableLabelKey": "settings.host.enabled.label",
+        "enableDescriptionKey": "settings.host.enabled.description",
+        "fields": [
+          {
+            "key": "peerId",
+            "type": "string",
+            "labelKey": "settings.host.peerId.label",
+            "descriptionKey": "settings.host.peerId.description",
+            "hidden": true
+          },
+          {
+            "key": "online",
+            "type": "boolean",
+            "labelKey": "settings.host.online.label",
+            "descriptionKey": "settings.host.online.description",
+            "default": false
+          }
+        ]
+      }
+    },
+    "operations": {
+      "actions": [
+        {
+          "id": "netbird.sync",
+          "titleKey": "operations.sync.title",
+          "scope": "server",
+          "risk": "change",
+          "permission": "use",
+          "surfaces": {
+            "palette": true
+          }
+        }
+      ]
+    },
+    "mobile": {
+      "mode": "webview",
+      "views": ["netbird"],
+      "sizes": ["phone", "tablet"]
+    }
+  },
+  "locales": "locales",
+  "platforms": ["linux", "win32", "darwin"]
+}
