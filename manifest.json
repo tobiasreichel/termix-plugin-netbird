@@ -8,8 +8,8 @@
     "url": "https://github.com/tobiasreichel"
   },
   "license": "Apache-2.0",
-  "repository": "https://origin.cursor.com/tobias-reichel/termix-plugin-netbird",
-  "docs": "https://origin.cursor.com/tobias-reichel/termix-plugin-netbird/tree/main/docs",
+  "repository": "https://github.com/tobiasreichel/termix-plugin-netbird",
+  "docs": "https://github.com/tobiasreichel/termix-plugin-netbird/tree/main/docs",
   "category": "Networking",
   "icon": "Waypoints",
   "features": [
