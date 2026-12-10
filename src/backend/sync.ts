@@ -114,8 +114,8 @@ export async function syncPeers(
     .from(linksTable)
     .where(eq(linksTable.userId, userId))) as LinkRow[];
   const linkByPeer = new Map(links.map((link) => [link.peerId, link]));
-  const owned = await ctx.hosts.listOwned();
-  const ownedIds = new Set(owned.map((host) => host.id));
+  const ownedHosts = await ctx.hosts.listOwned();
+  const ownedIds = new Set(ownedHosts.map((host) => host.id));
 
   let folderReady = false;
   for (const peer of wanted) {
@@ -126,48 +126,59 @@ export async function syncPeers(
     }
     try {
       const link = linkByPeer.get(peer.id);
-      const existing = link && ownedIds.has(link.hostId) ? link.hostId : null;
+      const linked = link && ownedIds.has(link.hostId) ? link.hostId : null;
+      const existing =
+        linked ??
+        ownedHosts.find((host) => ownsPeer(host, peer.ip))?.id ??
+        null;
       if (existing === null) {
         if (!folderReady) {
-          await ctx.hosts.folders.ensure(NETBIRD_FOLDER, {
-            icon: "Waypoints",
-          });
           folderReady = true;
+          try {
+            await ctx.hosts.folders.ensure(NETBIRD_FOLDER, {
+              icon: "Waypoints",
+            });
+          } catch (error) {
+            ctx.log.warn(
+              `NetBird folder was not prepared (${failureText(error)})`,
+            );
+          }
         }
+        // No password and no key: NetBird does not provide either. "none"
+        // leaves the login for the user to set on the host afterwards.
         const created = await ctx.hosts.create({
           name: peer.name,
           ip: peer.ip,
           port: connection.sshPort,
           username: connection.sshUsername,
-          authType: "password",
+          authType: "none",
           folder: NETBIRD_FOLDER,
           tags: ["netbird"],
           enableSsh: true,
           statusCheckEnabled: false,
-          pluginSettings: hostSettings(peer),
         });
         await remember(ctx, db, linksTable, userId, peer, created.id, link);
         ownedIds.add(created.id);
+        ownedHosts.push(created);
         result.created += 1;
       } else {
         const updated = await ctx.hosts.update(existing, {
           name: peer.name,
           ip: peer.ip,
-          pluginSettings: hostSettings(peer),
         });
         if (!updated) {
           result.failed += 1;
           result.errors.push(`host_missing:${peer.name}`);
           continue;
         }
-        await stamp(ctx, peer, updated);
+        await remember(ctx, db, linksTable, userId, peer, updated.id, link);
         result.updated += 1;
       }
     } catch (error) {
       result.failed += 1;
-      result.errors.push(`sync_failed:${peer.name}`);
-      const code = error instanceof Error ? error.name : "error";
-      ctx.log.warn(`NetBird host sync failed for ${peer.id} (${code})`);
+      const detail = failureText(error);
+      result.errors.push(`${peer.name}: ${detail}`);
+      ctx.log.warn(`NetBird host sync failed for ${peer.id} (${detail})`);
     }
   }
 
@@ -177,16 +188,20 @@ export async function syncPeers(
   return result;
 }
 
-function hostSettings(
-  peer: NetbirdPeer,
-): Record<string, Record<string, unknown>> {
-  return {
-    netbird: {
-      enabled: true,
-      peerId: peer.id,
-      online: peer.connected,
-    },
-  };
+function ownsPeer(host: PluginHostRecord, ip: string): boolean {
+  const tags = (host.tags ?? "")
+    .split(",")
+    .map((tag) => tag.trim().toLowerCase());
+  const address = host.ip.split("/")[0]?.trim();
+  return (
+    address === ip &&
+    (tags.includes("netbird") || host.folder === NETBIRD_FOLDER)
+  );
+}
+
+function failureText(error: unknown): string {
+  const message = error instanceof Error ? error.message : "error";
+  return message.replace(/\s+/g, " ").slice(0, 160);
 }
 
 async function stamp(
@@ -225,7 +240,13 @@ async function remember(
       updatedAt: now,
     });
   }
-  await stamp(ctx, peer, { id: hostId } as PluginHostRecord);
+  try {
+    await stamp(ctx, peer, { id: hostId } as PluginHostRecord);
+  } catch (error) {
+    ctx.log.warn(
+      `NetBird host settings were not saved for ${peer.id} (${failureText(error)})`,
+    );
+  }
 }
 
 export async function linkedHostIds(

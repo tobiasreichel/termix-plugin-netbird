@@ -3,6 +3,7 @@ import {
   NetbirdRequestError,
   clampPort,
   cleanUsername,
+  hostAddress,
   parsePeers,
   peersUrl,
   privateHost,
@@ -62,6 +63,16 @@ describe("parse peers", () => {
       { id: "peer-1", name: "edge", ip: "100.64.0.2", connected: true },
       { id: "peer-2", name: "lab", ip: "", connected: false },
     ]);
+  });
+
+  it("drops a prefix so the host address is the overlay IP", () => {
+    expect(hostAddress("100.64.0.2/16")).toBe("100.64.0.2");
+    expect(hostAddress("100.64.0.2")).toBe("100.64.0.2");
+    expect(hostAddress("not-an-ip")).toBe("");
+    const peers = parsePeers([
+      { id: "peer-1", name: "edge", ip: "100.64.0.2/16", connected: true },
+    ]);
+    expect(peers[0]?.ip).toBe("100.64.0.2");
   });
 
   it("refuses a body that is not a list", () => {

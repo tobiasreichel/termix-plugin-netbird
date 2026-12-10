@@ -28,7 +28,7 @@ const PEERS = [
   {
     id: "peer-1",
     name: "edge",
-    ip: "100.64.0.2",
+    ip: "100.64.0.2/16",
     connection_ip: "203.0.113.8",
     connected: true,
   },
@@ -198,6 +198,7 @@ describe("netbird peers and hosts", () => {
       port: 22,
       username: "root",
       folder: "NetBird",
+      authType: "none",
       statusCheckEnabled: false,
     });
     expect(await mock.ctx.settings.getHost(hosts[0].id, "peerId")).toBe(

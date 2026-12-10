@@ -42,7 +42,9 @@
     "synced": "Synced {{created}} new and {{updated}} existing hosts",
     "imported": "Imported {{created}} hosts",
     "syncFailed": "Could not sync peers",
-    "importFailed": "Could not import that peer"
+    "syncFailedReason": "Could not sync peers: {{reason}}",
+    "importFailed": "Could not import that peer",
+    "importFailedReason": "Could not import that peer: {{reason}}"
   },
   "permissions": {
     "use": {
