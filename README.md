@@ -6,6 +6,10 @@
 
 <p>Import NetBird peers as SSH hosts in <a href="https://github.com/Termix-SSH/Termix">Termix</a></p>
 
+<p>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/tobiasreichel/termix-plugin-netbird"><img alt="OpenSSF Scorecard" src="https://img.shields.io/ossf-scorecard/github.com/tobiasreichel/termix-plugin-netbird?label=OpenSSF%20Scorecard&style=flat&color=F39044&labelColor=1a1a1a" /></a>
+</p>
+
 </div>
 
 <br />
@@ -32,7 +36,7 @@ See [docs/index.md](docs/index.md) for day-to-day use.
 Needs Termix 26.11.2 or newer.
 
 1. In Termix, open **Plugins**.
-2. Install this plugin from the community registry once it is listed, **or** download a `netbird-1.0.0.tmxplug` release and use **Install from file**. Install from file needs **Plugin developer mode** (Settings → General) until the plugin is in a registry.
+2. Install this plugin from the community registry once it is listed, **or** download `netbird-1.0.0.tmxplug` from [Releases](https://github.com/tobiasreichel/termix-plugin-netbird/releases) and use **Install from file**. Install from file needs **Plugin developer mode** (Settings → General) until the plugin is in a registry.
 3. Open **NetBird** from the sidebar.
 4. Press **Connection**, enter the management API URL and access token, and press **Save**.
 5. Press **Sync** to create or update hosts, or **Import** on one peer.
@@ -77,6 +81,14 @@ NetBird does not hand over an SSH password or key. After import, set the login o
 Online status is the peer's connection to NetBird management, shown on the host and in the peer list. Termix leaves its own TCP status check off for these hosts, because that probe only succeeds when the Termix server can route to the NetBird IP. Turn the host's status check on yourself when this server is on the network.
 
 SSH to the imported IP has the same requirement: the Termix server, or a desktop app that is a NetBird peer, must be able to reach it.
+
+<br />
+
+## Release
+
+Cut a release from a `dev-X.Y.Z` branch with the [Release](https://github.com/tobiasreichel/termix-plugin-netbird/actions/workflows/release.yml) workflow. Stable publishes `X.Y.Z`, merges that branch into `main`, and attaches `netbird-X.Y.Z.tmxplug`. Beta publishes `X.Y.Z-beta.N`. A published release does not change, so a fix is a new version.
+
+No secret is required. `TERMIX_PAT` is only needed when that dev branch changes `.github/workflows`. `TERMIX_PLUGIN_SIGNING_KEY` adds your own signature next to GitHub build provenance.
 
 <br />
 

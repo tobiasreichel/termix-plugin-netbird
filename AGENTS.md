@@ -18,6 +18,8 @@ npm run build
 npm run migrations
 ```
 
+Releases run from a `dev-X.Y.Z` branch through `.github/workflows/release.yml`. Leave that file as the Termix plugin template has it.
+
 ## About this plugin
 
 - Lists `GET /api/peers` with `Authorization: Token`. The URL is the management origin plus `/api/peers`.
