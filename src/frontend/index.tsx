@@ -51,9 +51,17 @@ interface SyncResult {
 }
 
 function netbirdBlock(host: PluginHostRecord): Record<string, unknown> | null {
-  const block = host.pluginSettings?.netbird;
-  if (!block || typeof block !== "object") return null;
-  return block as Record<string, unknown>;
+  const settings = host.pluginSettings;
+  if (!settings || typeof settings !== "object") return null;
+  // The shell hands a plugin its own host settings, not a map of every plugin.
+  if ("peerId" in settings || "online" in settings) return settings;
+  const nested = settings.netbird;
+  if (!nested || typeof nested !== "object") return null;
+  return nested as Record<string, unknown>;
+}
+
+function failedCompletely(data: SyncResult): boolean {
+  return data.failed > 0 && data.created === 0 && data.updated === 0;
 }
 
 function createTab(app: TermixApp) {
@@ -143,9 +151,17 @@ function createTab(app: TermixApp) {
       setWorking(true);
       try {
         const { data } = await app.api.post<SyncResult>("/sync");
-        toast.success(
-          t("toast.synced", { created: data.created, updated: data.updated }),
-        );
+        if (failedCompletely(data)) {
+          toast.error(
+            t("toast.syncFailedReason", {
+              reason: data.errors[0] ?? t("toast.syncFailed"),
+            }),
+          );
+        } else {
+          toast.success(
+            t("toast.synced", { created: data.created, updated: data.updated }),
+          );
+        }
         await load();
       } catch {
         toast.error(t("toast.syncFailed"));
@@ -160,8 +176,12 @@ function createTab(app: TermixApp) {
         const { data } = await app.api.post<SyncResult>("/import", {
           peerIds: [peer.id],
         });
-        if (data.failed > 0 && data.created === 0 && data.updated === 0) {
-          toast.error(t("toast.importFailed"));
+        if (failedCompletely(data)) {
+          toast.error(
+            t("toast.importFailedReason", {
+              reason: data.errors[0] ?? t("toast.importFailed"),
+            }),
+          );
         } else {
           toast.success(t("toast.imported", { created: data.created }));
         }

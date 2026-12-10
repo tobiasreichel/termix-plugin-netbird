@@ -1,7 +1,7 @@
 {
   "id": "netbird",
   "name": "NetBird",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "List NetBird peers and import or sync them as Termix SSH hosts.",
   "author": {
     "name": "Tobias Reichel",

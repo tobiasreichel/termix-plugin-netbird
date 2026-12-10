@@ -71,15 +71,39 @@ export function parsePeers(body: unknown): NetbirdPeer[] {
         : typeof row.hostname === "string" && row.hostname.trim()
           ? row.hostname.trim()
           : id;
-    const ip = typeof row.ip === "string" ? row.ip.trim() : "";
+    const ip = typeof row.ip === "string" ? hostAddress(row.ip) : "";
     peers.push({
       id: id.slice(0, 255),
       name: named.slice(0, 255),
-      ip: ip.slice(0, 64),
+      ip,
       connected: row.connected === true,
     });
   }
   return peers;
+}
+
+/**
+ * The address Termix should dial. NetBird sometimes sends the overlay prefix
+ * (`100.64.0.2/16`); the host field is the address on its own.
+ */
+export function hostAddress(value: string): string {
+  const bare = value.trim().split("/")[0]?.trim() ?? "";
+  if (!isIp(bare)) return "";
+  return bare.slice(0, 64);
+}
+
+function isIp(value: string): boolean {
+  const octets = value.split(".");
+  if (octets.length === 4) {
+    return octets.every((part) => {
+      if (!/^\d{1,3}$/.test(part)) return false;
+      const n = Number(part);
+      return n >= 0 && n <= 255;
+    });
+  }
+  return (
+    value.includes(":") && value.length <= 45 && /^[0-9a-fA-F:]+$/.test(value)
+  );
 }
 
 export function clampPort(value: unknown): number | null {
