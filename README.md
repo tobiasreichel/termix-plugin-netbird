@@ -74,13 +74,27 @@ The plugin does not change NetBird. It does not need permission to create peers,
 
 <br />
 
-## What sync does not copy
+## This server as a node
 
-NetBird does not hand over an SSH password or key. After import, set the login on the host in Termix.
+The Termix server has to be a NetBird peer before it can reach imported hosts. An admin registers it from the NetBird tab with **Register this server**.
+
+The plugin ships NetBird's client and runs it in userspace, the same idea as Tailscale's userspace mode. Nothing is installed on the host, and it does not need root. **Register this server** enrolls that built-in node with a setup key, which is how a headless server joins without a browser login.
+
+Leave the setup key blank to create a one-off key from the saved access token (the token's role must be allowed to create setup keys). Paste a key from NetBird when it cannot. The node remembers its identity after the first registration.
+
+A build that does not include the connector falls back to `netbird up` on the machine. That needs the NetBird client installed, and the Termix user has to be able to run it.
+
+## Connecting
+
+A peer with NetBird SSH enabled (`ssh_enabled` on the peers API) does not accept an SSH password. Termix connects through `netbird ssh proxy` on the Termix server, which is the same hop OpenSSH uses. The NetBird client has to be installed and connected on that server. A container that is not itself a NetBird peer cannot reach the overlay.
+
+The SSH username has to be a local account on the peer. NetBird SSH refuses root unless that peer allows it. The first connection can open a browser sign-in; Termix notifies you with the link.
+
+Press Sync after upgrading so hosts imported by 1.0.1 pick up this login. A password or key you already set on a host is left as it is.
+
+A peer without NetBird SSH is still imported with no password. Set the login on the host in Termix. That connection goes through the built-in node.
 
 Online status is the peer's connection to NetBird management, shown on the host and in the peer list. Termix leaves its own TCP status check off for these hosts, because that probe only succeeds when the Termix server can route to the NetBird IP. Turn the host's status check on yourself when this server is on the network.
-
-SSH to the imported IP has the same requirement: the Termix server, or a desktop app that is a NetBird peer, must be able to reach it.
 
 <br />
 

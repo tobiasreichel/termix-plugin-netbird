@@ -21,6 +21,19 @@ afterEach(async () => {
 function apiFor(hasToken: boolean) {
   return {
     get: vi.fn(async (url: string) => {
+      if (url === "/node") {
+        return {
+          data: {
+            installed: false,
+            registered: false,
+            connected: false,
+            daemonStatus: null,
+            ip: null,
+            fqdn: null,
+            hasSetupKey: false,
+          },
+        };
+      }
       if (url === "/connection") {
         return {
           data: {
@@ -70,6 +83,8 @@ describe("netbird activate", () => {
     expect(await screen.findByText("edge")).toBeTruthy();
     expect(screen.getByText("100.64.0.2")).toBeTruthy();
     expect(screen.getByText(locales.status.online)).toBeTruthy();
+    expect(screen.getByText(locales.node.title)).toBeTruthy();
+    expect(screen.getByText(locales.node.notInstalled)).toBeTruthy();
   });
 
   it("asks for a connection when no token is saved", async () => {

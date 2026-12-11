@@ -50,6 +50,36 @@ interface SyncResult {
   errors: string[];
 }
 
+interface ServerNode {
+  installed: boolean;
+  registered: boolean;
+  connected: boolean;
+  daemonStatus: string | null;
+  ip: string | null;
+  fqdn: string | null;
+  hasSetupKey: boolean;
+}
+
+function failureMessage(
+  error: unknown,
+  translate: (key: string) => string,
+): string {
+  const data =
+    error && typeof error === "object"
+      ? ((error as { response?: { data?: unknown }; data?: unknown }).response
+          ?.data ?? (error as { data?: unknown }).data)
+      : null;
+  if (!data || typeof data !== "object") return translate("node.errors.failed");
+  const body = data as { detail?: unknown; error?: unknown };
+  if (typeof body.detail === "string" && body.detail.trim()) return body.detail;
+  if (typeof body.error === "string" && body.error) {
+    const key = `node.errors.${body.error}`;
+    const translated = translate(key);
+    if (translated !== key) return translated;
+  }
+  return translate("node.errors.failed");
+}
+
 function netbirdBlock(host: PluginHostRecord): Record<string, unknown> | null {
   const settings = host.pluginSettings;
   if (!settings || typeof settings !== "object") return null;
@@ -82,9 +112,27 @@ function createTab(app: TermixApp) {
     const [token, setToken] = useState("");
     const [sshPort, setSshPort] = useState(22);
     const [sshUsername, setSshUsername] = useState("root");
+    const [serverNode, setServerNode] = useState<ServerNode | null>(null);
+    const [canRegister, setCanRegister] = useState(false);
+    const [setupKey, setSetupKey] = useState("");
+    const [nodeHostname, setNodeHostname] = useState("");
+    const [registering, setRegistering] = useState(false);
 
     const load = async () => {
       try {
+        try {
+          setCanRegister(await app.hasPermission("node"));
+        } catch {
+          setCanRegister(false);
+        }
+        try {
+          const listed = await app.api.get<ServerNode>("/node");
+          if (typeof listed.data?.installed === "boolean") {
+            setServerNode(listed.data);
+          }
+        } catch {
+          setServerNode(null);
+        }
         const { data } = await app.api.get<ConnectionView>("/connection");
         setConnection(data);
         setApiUrl(data.apiUrl);
@@ -170,6 +218,24 @@ function createTab(app: TermixApp) {
       }
     };
 
+    const registerServer = async (event: FormEvent) => {
+      event.preventDefault();
+      setRegistering(true);
+      try {
+        const body: Record<string, string> = {};
+        if (setupKey.trim()) body.setupKey = setupKey.trim();
+        if (nodeHostname.trim()) body.hostname = nodeHostname.trim();
+        const { data } = await app.api.post<ServerNode>("/node", body);
+        setServerNode(data);
+        setSetupKey("");
+        toast.success(t("node.registered"));
+      } catch (error) {
+        toast.error(failureMessage(error, t));
+      } finally {
+        setRegistering(false);
+      }
+    };
+
     const importPeer = async (peer: PeerRow) => {
       setWorking(true);
       try {
@@ -233,6 +299,58 @@ function createTab(app: TermixApp) {
             </div>
           }
         >
+          {serverNode ? (
+            <div className="flex flex-col gap-3 border-b px-4 py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm">{t("node.title")}</span>
+                <StatusBadge tone={serverNode.connected ? "ok" : "idle"}>
+                  {serverNode.connected
+                    ? t("node.connected")
+                    : serverNode.installed
+                      ? t("node.notRegistered")
+                      : t("node.notInstalled")}
+                </StatusBadge>
+                {serverNode.fqdn ? (
+                  <span className="text-muted-foreground text-xs">
+                    {serverNode.fqdn}
+                  </span>
+                ) : null}
+                {serverNode.ip ? (
+                  <span className="text-muted-foreground text-xs">
+                    {serverNode.ip}
+                  </span>
+                ) : null}
+              </div>
+              {canRegister ? (
+                <form className="flex flex-col gap-3" onSubmit={registerServer}>
+                  <SecretField
+                    label={t("node.setupKey")}
+                    hint={
+                      serverNode.hasSetupKey
+                        ? `${t("node.setupKeySaved")} ${t("node.setupKeyHint")}`
+                        : t("node.setupKeyHint")
+                    }
+                    value={setupKey}
+                    onChange={setSetupKey}
+                  />
+                  <TextField
+                    label={t("node.hostname")}
+                    hint={t("node.hostnameHint")}
+                    value={nodeHostname}
+                    onChange={setNodeHostname}
+                    placeholder="termix"
+                  />
+                  <Button type="submit" disabled={registering || working}>
+                    {t("node.register")}
+                  </Button>
+                </form>
+              ) : (
+                <p className="text-muted-foreground text-xs">
+                  {t("node.hint")}
+                </p>
+              )}
+            </div>
+          ) : null}
           {loading ? (
             <LoadingState />
           ) : !configured ? (

@@ -28,6 +28,18 @@
       "body": {
         "peerIds": ["authz-peer"]
       }
+    },
+    "GET /plugin-api/netbird/node": {
+      "access": "user",
+      "permission": "netbird.use"
+    },
+    "POST /plugin-api/netbird/node": {
+      "access": "user",
+      "permission": "netbird.node",
+      "body": {
+        "setupKey": "EXAMPLE-SETUP-KEY",
+        "hostname": "termix"
+      }
     }
   }
 }

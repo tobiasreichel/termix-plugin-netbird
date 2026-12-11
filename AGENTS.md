@@ -18,7 +18,7 @@ npm run build
 npm run migrations
 ```
 
-Releases run from a `dev-X.Y.Z` branch through `.github/workflows/release.yml`. Leave that file as the Termix plugin template has it.
+A push to a `dev-X.Y.Z` branch publishes that version through `.github/workflows/release.yml`. Use workflow_dispatch on that file for a beta or a dry run.
 
 ## About this plugin
 

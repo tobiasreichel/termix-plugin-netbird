@@ -1,10 +1,14 @@
 name: Release
 
-# Run by hand from a dev-X.Y.Z branch. stable releases X.Y.Z and merges the
-# branch into main; beta publishes X.Y.Z-beta.N for plugins on the beta
-# channel. A release can't change once published, so a fix is a new version.
+# A push to a dev-X.Y.Z branch publishes that version as stable and merges
+# it into main. workflow_dispatch stays for a beta or a dry run. The release
+# job's own version commit is ignored so it does not start a second release.
+# A release can't change once published, so a fix is a new version.
 
 on:
+  push:
+    branches:
+      - "dev-[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch:
     inputs:
       channel:
@@ -28,6 +32,7 @@ permissions: {}
 
 jobs:
   release:
+    if: github.actor != 'github-actions[bot]'
     permissions:
       contents: write
       # Build provenance, so the community registry can check where the file
@@ -36,8 +41,9 @@ jobs:
       attestations: write
     uses: Termix-SSH/Termix-Registry/.github/workflows/plugin-release.yml@main
     with:
-      channel: ${{ inputs.channel }}
-      mode: ${{ inputs.mode }}
+      # A push has no inputs. Those default to a stable release.
+      channel: ${{ github.event.inputs.channel || 'stable' }}
+      mode: ${{ github.event.inputs.mode || 'release' }}
     # Both optional: TERMIX_PAT to push workflow file changes to main,
     # TERMIX_PLUGIN_SIGNING_KEY to also sign with your own key.
     secrets:

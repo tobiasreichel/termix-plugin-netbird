@@ -1,0 +1,4 @@
+The termix-netbird connector includes NetBird
+(https://github.com/netbirdio/netbird), Copyright (c) 2022-2026 NetBird GmbH
+& AUTHORS, licensed under the BSD 3-Clause License. The license text is
+shipped with the connector as dist/netbird-LICENSE.txt.

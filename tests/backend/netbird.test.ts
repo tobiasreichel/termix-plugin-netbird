@@ -3,10 +3,16 @@ import {
   NetbirdRequestError,
   clampPort,
   cleanUsername,
+  cleanHostname,
+  cleanSetupKey,
   hostAddress,
+  loginForPeer,
+  managementUrl,
   parsePeers,
   peersUrl,
   privateHost,
+  setupKeysUrl,
+  type NetbirdPeer,
 } from "../../src/backend/netbird.js";
 
 describe("peers URL", () => {
@@ -45,6 +51,19 @@ describe("peers URL", () => {
   it("names the host a private management API is allowed to reach", () => {
     expect(privateHost("http://10.1.2.3:33073")).toBe("10.1.2.3");
   });
+
+  it("points the client at the management port, not the split API port", () => {
+    expect(managementUrl("https://api.netbird.io")).toBe(
+      "https://api.netbird.io:443",
+    );
+    expect(managementUrl("http://10.1.2.3:33073")).toBe("http://10.1.2.3:443");
+    expect(managementUrl("https://netbird.example.com:8443")).toBe(
+      "https://netbird.example.com:8443",
+    );
+    expect(setupKeysUrl("https://api.netbird.io")).toBe(
+      "https://api.netbird.io/api/setup-keys",
+    );
+  });
 });
 
 describe("parse peers", () => {
@@ -60,8 +79,20 @@ describe("parse peers", () => {
       { id: "peer-2", hostname: "lab", ip: "", connected: false },
     ]);
     expect(peers).toEqual([
-      { id: "peer-1", name: "edge", ip: "100.64.0.2", connected: true },
-      { id: "peer-2", name: "lab", ip: "", connected: false },
+      {
+        id: "peer-1",
+        name: "edge",
+        ip: "100.64.0.2",
+        connected: true,
+        sshEnabled: false,
+      },
+      {
+        id: "peer-2",
+        name: "lab",
+        ip: "",
+        connected: false,
+        sshEnabled: false,
+      },
     ]);
   });
 
@@ -73,10 +104,58 @@ describe("parse peers", () => {
       { id: "peer-1", name: "edge", ip: "100.64.0.2/16", connected: true },
     ]);
     expect(peers[0]?.ip).toBe("100.64.0.2");
+    expect(
+      parsePeers([
+        { id: "peer-1", name: "edge", ip: "100.64.0.2", ssh_enabled: true },
+      ])[0]?.sshEnabled,
+    ).toBe(true);
   });
 
   it("refuses a body that is not a list", () => {
     expect(() => parsePeers({ peers: [] })).toThrow(NetbirdRequestError);
+  });
+});
+
+describe("ssh login", () => {
+  const peer = (sshEnabled: boolean): NetbirdPeer => ({
+    id: "peer-1",
+    name: "edge",
+    ip: "100.64.0.2",
+    connected: true,
+    sshEnabled,
+  });
+
+  it("uses NetBird SSH when the peer has it, and none otherwise", () => {
+    expect(loginForPeer(peer(true), null)).toEqual({
+      authType: "netbird",
+      proxy: true,
+    });
+    expect(loginForPeer(peer(false), "none")).toEqual({
+      authType: "none",
+      proxy: false,
+    });
+  });
+
+  it("leaves a password or key the user already set", () => {
+    expect(loginForPeer(peer(true), "password")).toEqual({
+      authType: "password",
+      proxy: false,
+    });
+    expect(loginForPeer(peer(false), "netbird")).toEqual({
+      authType: "none",
+      proxy: false,
+    });
+  });
+});
+
+describe("setup key and hostname", () => {
+  it("accepts a setup key and rejects anything else", () => {
+    expect(cleanSetupKey(" EXAMPLE-SETUP-KEY ")).toBe("EXAMPLE-SETUP-KEY");
+    expect(cleanSetupKey("not a key")).toBeNull();
+    expect(cleanSetupKey("short")).toBeNull();
+    expect(cleanHostname("termix")).toBe("termix");
+    expect(cleanHostname("termix.example")).toBeNull();
+    expect(cleanHostname("-bad")).toBeNull();
   });
 });
 

@@ -24,7 +24,14 @@ let server: http.Server;
 let port: number;
 let requested: Array<{ url: string; authorization: string; allow: unknown }>;
 
-const PEERS = [
+const PEERS: Array<{
+  id: string;
+  name: string;
+  ip: string;
+  connection_ip?: string;
+  connected: boolean;
+  ssh_enabled?: boolean;
+}> = [
   {
     id: "peer-1",
     name: "edge",
@@ -205,6 +212,9 @@ describe("netbird peers and hosts", () => {
       "peer-1",
     );
     expect(await mock.ctx.settings.getHost(hosts[0].id, "online")).toBe(true);
+    expect(await mock.ctx.settings.getHost(hosts[0].id, "netbirdSsh")).toBe(
+      false,
+    );
 
     const again = await request("GET", "/peers");
     expect(again.body.peers[0].hostId).toBe(hosts[0].id);
@@ -233,6 +243,34 @@ describe("netbird peers and hosts", () => {
     PEERS[1].connected = false;
   });
 
+  it("imports a NetBird SSH peer through the netbird login", async () => {
+    PEERS[0].ssh_enabled = true;
+    await saveConnection();
+    const imported = await request("POST", "/import", { peerIds: ["peer-1"] });
+    expect(imported.status).toBe(200);
+
+    const hosts = await mock.ctx.hosts.listOwned();
+    expect(hosts[0]).toMatchObject({
+      name: "edge",
+      authType: "netbird",
+    });
+    expect(await mock.ctx.settings.getHost(hosts[0].id, "netbirdSsh")).toBe(
+      true,
+    );
+
+    await mock.ctx.hosts.update(hosts[0].id, { authType: "password" });
+    PEERS[0].ssh_enabled = true;
+    await request("POST", "/sync");
+    const kept = (await mock.ctx.hosts.listOwned()).find(
+      (host) => host.name === "edge",
+    );
+    expect(kept?.authType).toBe("password");
+    expect(await mock.ctx.settings.getHost(hosts[0].id, "netbirdSsh")).toBe(
+      false,
+    );
+    delete PEERS[0].ssh_enabled;
+  });
+
   it("skips a peer with no overlay address", async () => {
     PEERS.push({
       id: "peer-3",
@@ -245,6 +283,14 @@ describe("netbird peers and hosts", () => {
     expect(synced.body.skipped).toBe(1);
     expect(synced.body.created).toBe(2);
     PEERS.pop();
+  });
+
+  it("refuses to register the server without the node permission", async () => {
+    const response = await request("POST", "/node", {
+      setupKey: "EXAMPLE-SETUP-KEY",
+    });
+    expect(response.status).toBe(403);
+    expect(response.text).not.toContain("EXAMPLE-SETUP-KEY");
   });
 
   it("reports a missing token and a rejected token", async () => {

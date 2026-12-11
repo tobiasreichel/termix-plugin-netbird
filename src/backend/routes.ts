@@ -6,6 +6,7 @@ import {
   writeConnection,
   type ConnectionInput,
 } from "./connection.js";
+import { enrollServer, readServerNode } from "./node.js";
 import { NetbirdRequestError } from "./netbird.js";
 import { linkedHostIds, listPeers, syncPeers } from "./sync.js";
 
@@ -23,7 +24,10 @@ export function registerRoutes(
 
   function fail(res: Response, error: unknown) {
     if (error instanceof NetbirdRequestError) {
-      return res.status(error.status).json({ error: error.code });
+      return res.status(error.status).json({
+        error: error.code,
+        ...(error.detail ? { detail: error.detail } : {}),
+      });
     }
     const code = error instanceof Error ? error.name : "error";
     ctx.log.warn(`NetBird route failed (${code})`);
@@ -198,6 +202,72 @@ export function registerRoutes(
       const connection = await readConnection(ctx, actor());
       const result = await syncPeers(ctx, linksTable, connection, peerIds);
       res.json(result);
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  /**
+   * @openapi
+   * /plugin-api/netbird/node:
+   *   get:
+   *     summary: Whether this Termix server is registered as a NetBird node
+   *     tags:
+   *       - NetBird
+   *     responses:
+   *       200:
+   *         description: Local client status, without setup keys or peer secrets
+   */
+  router.get("/node", async (_req: Request, res: Response) => {
+    try {
+      res.json(await readServerNode(ctx));
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  /**
+   * @openapi
+   * /plugin-api/netbird/node:
+   *   post:
+   *     summary: Register this Termix server as a NetBird node
+   *     tags:
+   *       - NetBird
+   *     requestBody:
+   *       required: false
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               setupKey:
+   *                 type: string
+   *                 description: Omit to create a one-off key from the saved access token, or to reuse a saved key.
+   *               hostname:
+   *                 type: string
+   *     responses:
+   *       200:
+   *         description: Local client status after registration
+   *       400:
+   *         description: Missing client, or the setup key or hostname is invalid
+   *       403:
+   *         description: The caller cannot register this server, or the token cannot create a setup key
+   */
+  router.post("/node", async (req: Request, res: Response) => {
+    if (!(await ctx.rbac.has("node"))) {
+      return res.status(403).json({ error: "forbidden" });
+    }
+    try {
+      const body = (req.body ?? {}) as {
+        setupKey?: unknown;
+        hostname?: unknown;
+      };
+      res.json(
+        await enrollServer(ctx, {
+          setupKey: body.setupKey,
+          hostname: body.hostname,
+        }),
+      );
     } catch (error) {
       fail(res, error);
     }

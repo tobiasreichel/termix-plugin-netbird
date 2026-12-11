@@ -19,6 +19,33 @@
     "refresh": "Refresh",
     "noIp": "No NetBird IP"
   },
+  "node": {
+    "title": "This server",
+    "connected": "On NetBird",
+    "notRegistered": "Not registered",
+    "notInstalled": "Client not installed",
+    "setupKey": "Setup key",
+    "setupKeyHint": "Leave blank to create a one-off key from the access token. Paste a key when that token cannot create one.",
+    "setupKeySaved": "A setup key is saved.",
+    "hostname": "Node hostname",
+    "hostnameHint": "Name this server gets in NetBird. Blank uses the machine hostname.",
+    "register": "Register this server",
+    "hint": "An admin can register this Termix server as a NetBird node.",
+    "registered": "This server is a NetBird node",
+    "errors": {
+      "not_configured": "Save an access token, or paste a setup key.",
+      "invalid_setup_key": "That setup key is not valid.",
+      "invalid_hostname": "Use a short hostname: letters, digits and hyphens.",
+      "netbird_missing": "This install has no built-in connector, and the NetBird client is not installed on the server.",
+      "setup_key_required": "This token cannot create a setup key. Paste one from NetBird.",
+      "register_failed": "NetBird did not register this server.",
+      "netbird_timeout": "NetBird did not finish in time.",
+      "not_authenticated": "NetBird rejected the access token.",
+      "netbird_unreachable": "Could not reach the NetBird API.",
+      "netbird_error": "NetBird refused the setup key request.",
+      "failed": "Could not register this server."
+    }
+  },
   "form": {
     "title": "NetBird connection",
     "apiUrl": "Management API URL",
@@ -29,7 +56,7 @@
     "sshPort": "SSH port",
     "sshPortHint": "Used the first time a peer is imported. Default is 22.",
     "sshUsername": "SSH username",
-    "sshUsernameHint": "Used the first time a peer is imported. Default is root.",
+    "sshUsernameHint": "Local account on the peer. NetBird SSH refuses root unless that peer allows it.",
     "save": "Save"
   },
   "status": {
@@ -50,9 +77,24 @@
     "use": {
       "title": "Use NetBird",
       "description": "Save your own NetBird connection and import peers as hosts."
+    },
+    "node": {
+      "title": "Register this server",
+      "description": "Register the Termix server as a NetBird node with a setup key."
     }
   },
   "settings": {
+    "admin": {
+      "setupKey": {
+        "label": "Setup key",
+        "description": "Enrolls this Termix server as a NetBird node. Leave blank to create a one-off key from an admin access token."
+      },
+      "nodeHostname": {
+        "label": "Node hostname",
+        "description": "Name this server uses when it registers with NetBird.",
+        "placeholder": "termix"
+      }
+    },
     "user": {
       "apiUrl": {
         "label": "Management API URL",
@@ -69,7 +111,12 @@
       },
       "sshUsername": {
         "label": "SSH username",
-        "description": "Username set on a host the first time its peer is imported."
+        "description": "Local account on the peer. NetBird SSH refuses root unless that peer was started with root login allowed."
+      },
+      "netbirdPath": {
+        "label": "NetBird binary",
+        "description": "Path to the netbird client on the Termix server. Leave empty to use netbird on the default path.",
+        "placeholder": "/usr/bin/netbird"
       }
     },
     "host": {
@@ -84,7 +131,17 @@
       "online": {
         "label": "Online",
         "description": "Whether the peer was connected to NetBird at the last sync."
+      },
+      "netbirdSsh": {
+        "label": "NetBird SSH",
+        "description": "This peer's SSH server is NetBird's. Termix reaches it through the local NetBird client."
       }
+    }
+  },
+  "auth": {
+    "netbird": {
+      "label": "NetBird SSH",
+      "description": "Sign in through the NetBird client on this Termix server. No SSH password is sent."
     }
   },
   "operations": {

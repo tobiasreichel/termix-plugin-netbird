@@ -1,10 +1,10 @@
 {
   "name": "termix-plugin-netbird",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "scripts": {
-    "build": "termix-plugin build",
+    "build": "termix-plugin build && node scripts/build-connector.mjs",
     "test": "termix-plugin test",
     "typecheck": "tsc -p .",
     "validate": "termix-plugin validate",

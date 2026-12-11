@@ -8,8 +8,10 @@ import type { StoredConnection } from "./connection.js";
 import { requireToken } from "./connection.js";
 import {
   NETBIRD_FOLDER,
+  NETBIRD_SSH_SETTING,
   NetbirdRequestError,
   type NetbirdPeer,
+  loginForPeer,
   parsePeers,
   peersUrl,
   privateHost,
@@ -144,34 +146,56 @@ export async function syncPeers(
             );
           }
         }
-        // No password and no key: NetBird does not provide either. "none"
-        // leaves the login for the user to set on the host afterwards.
+        const login = loginForPeer(peer, null);
         const created = await ctx.hosts.create({
           name: peer.name,
           ip: peer.ip,
           port: connection.sshPort,
           username: connection.sshUsername,
-          authType: "none",
+          authType: login.authType,
           folder: NETBIRD_FOLDER,
           tags: ["netbird"],
           enableSsh: true,
           statusCheckEnabled: false,
         });
-        await remember(ctx, db, linksTable, userId, peer, created.id, link);
+        await remember(
+          ctx,
+          db,
+          linksTable,
+          userId,
+          peer,
+          created.id,
+          link,
+          login.proxy,
+        );
         ownedIds.add(created.id);
         ownedHosts.push(created);
         result.created += 1;
       } else {
+        const current = ownedHosts.find((host) => host.id === existing);
+        const login = loginForPeer(peer, current?.authType);
         const updated = await ctx.hosts.update(existing, {
           name: peer.name,
           ip: peer.ip,
+          authType: login.authType,
         });
         if (!updated) {
           result.failed += 1;
           result.errors.push(`host_missing:${peer.name}`);
           continue;
         }
-        await remember(ctx, db, linksTable, userId, peer, updated.id, link);
+        const known = ownedHosts.findIndex((host) => host.id === updated.id);
+        if (known >= 0) ownedHosts[known] = updated;
+        await remember(
+          ctx,
+          db,
+          linksTable,
+          userId,
+          peer,
+          updated.id,
+          link,
+          login.proxy,
+        );
         result.updated += 1;
       }
     } catch (error) {
@@ -208,10 +232,12 @@ async function stamp(
   ctx: PluginContext,
   peer: NetbirdPeer,
   host: PluginHostRecord,
+  proxy: boolean,
 ): Promise<void> {
   await ctx.settings.setHost(host.id, "enabled", true);
   await ctx.settings.setHost(host.id, "peerId", peer.id);
   await ctx.settings.setHost(host.id, "online", peer.connected);
+  await ctx.settings.setHost(host.id, NETBIRD_SSH_SETTING, proxy);
 }
 
 async function remember(
@@ -222,6 +248,7 @@ async function remember(
   peer: NetbirdPeer,
   hostId: number,
   previous: LinkRow | undefined,
+  proxy: boolean,
 ): Promise<void> {
   const now = new Date().toISOString();
   if (previous) {
@@ -241,7 +268,7 @@ async function remember(
     });
   }
   try {
-    await stamp(ctx, peer, { id: hostId } as PluginHostRecord);
+    await stamp(ctx, peer, { id: hostId } as PluginHostRecord, proxy);
   } catch (error) {
     ctx.log.warn(
       `NetBird host settings were not saved for ${peer.id} (${failureText(error)})`,

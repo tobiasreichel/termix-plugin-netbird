@@ -1,7 +1,7 @@
 {
   "id": "netbird",
   "name": "NetBird",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "List NetBird peers and import or sync them as Termix SSH hosts.",
   "author": {
     "name": "Tobias Reichel",
@@ -16,6 +16,9 @@
     "Save a NetBird management API URL and access token",
     "List peers with their NetBird IP and online status",
     "Import peers as Termix SSH hosts",
+    "Connect to NetBird SSH through the local NetBird client",
+    "Register this Termix server as a NetBird node",
+    "Join NetBird from inside Termix, without a separate client install",
     "Sync name, NetBird IP and online status onto those hosts"
   ],
   "env": [],
@@ -28,14 +31,23 @@
     "hosts:write",
     "network:serve",
     "network:outbound",
+    "network:sockets",
     "ui:surface",
-    "operations:provide"
+    "operations:provide",
+    "auth:provide",
+    "ssh:transport",
+    "process:spawn",
+    "notify:send",
+    "files:own"
   ],
   "sandbox": {
     "schedules": [],
     "events": []
   },
   "contributes": {
+    "auth": {
+      "sshAuthTypes": ["netbird"]
+    },
     "tabs": [
       {
         "id": "netbird",
@@ -50,9 +62,31 @@
         "titleKey": "permissions.use.title",
         "descriptionKey": "permissions.use.description",
         "defaultRoles": ["admin", "user"]
+      },
+      {
+        "name": "node",
+        "titleKey": "permissions.node.title",
+        "descriptionKey": "permissions.node.description",
+        "defaultRoles": ["admin"]
       }
     ],
     "settings": {
+      "admin": [
+        {
+          "key": "setupKey",
+          "type": "secret",
+          "labelKey": "settings.admin.setupKey.label",
+          "descriptionKey": "settings.admin.setupKey.description"
+        },
+        {
+          "key": "nodeHostname",
+          "type": "string",
+          "labelKey": "settings.admin.nodeHostname.label",
+          "descriptionKey": "settings.admin.nodeHostname.description",
+          "placeholderKey": "settings.admin.nodeHostname.placeholder",
+          "default": ""
+        }
+      ],
       "user": [
         {
           "key": "apiUrl",
@@ -83,6 +117,14 @@
           "labelKey": "settings.user.sshUsername.label",
           "descriptionKey": "settings.user.sshUsername.description",
           "default": "root"
+        },
+        {
+          "key": "netbirdPath",
+          "type": "string",
+          "labelKey": "settings.user.netbirdPath.label",
+          "descriptionKey": "settings.user.netbirdPath.description",
+          "placeholderKey": "settings.user.netbirdPath.placeholder",
+          "default": ""
         }
       ],
       "host": {
@@ -103,6 +145,14 @@
             "labelKey": "settings.host.online.label",
             "descriptionKey": "settings.host.online.description",
             "default": false
+          },
+          {
+            "key": "netbirdSsh",
+            "type": "boolean",
+            "labelKey": "settings.host.netbirdSsh.label",
+            "descriptionKey": "settings.host.netbirdSsh.description",
+            "default": false,
+            "hidden": true
           }
         ]
       }

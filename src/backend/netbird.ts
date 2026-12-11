@@ -2,6 +2,10 @@ export const DEFAULT_API_URL = "https://api.netbird.io";
 export const DEFAULT_SSH_PORT = 22;
 export const DEFAULT_SSH_USERNAME = "root";
 export const NETBIRD_FOLDER = "NetBird";
+/** Termix auth type whose provider talks to `netbird ssh proxy`. */
+export const NETBIRD_SSH_AUTH = "netbird";
+/** Host setting that marks a peer whose SSH server is NetBird's, not sshd. */
+export const NETBIRD_SSH_SETTING = "netbirdSsh";
 
 export interface NetbirdPeer {
   id: string;
@@ -10,12 +14,32 @@ export interface NetbirdPeer {
   ip: string;
   /** Peer to management connection, NetBird's `connected` field. */
   connected: boolean;
+  /** Peer runs NetBird SSH (`ssh_enabled`), which logs in with a JWT. */
+  sshEnabled: boolean;
+}
+
+/**
+ * Auth to store for this peer. A login the user picked (password, key) stays.
+ * NetBird SSH uses the netbird auth type. Anything else stays without a secret.
+ */
+export function loginForPeer(
+  peer: NetbirdPeer,
+  currentAuth: string | null | undefined,
+): { authType: string; proxy: boolean } {
+  const current = currentAuth || "none";
+  if (current !== "none" && current !== NETBIRD_SSH_AUTH) {
+    return { authType: current, proxy: false };
+  }
+  if (peer.sshEnabled) return { authType: NETBIRD_SSH_AUTH, proxy: true };
+  return { authType: "none", proxy: false };
 }
 
 export class NetbirdRequestError extends Error {
   constructor(
     readonly code: string,
     readonly status: number,
+    /** A short, secret-free explanation safe to show in the UI. */
+    readonly detail?: string,
   ) {
     super(code);
     this.name = "NetbirdRequestError";
@@ -55,6 +79,40 @@ export function privateHost(apiUrl: string): string {
   return new URL(peersUrl(apiUrl)).hostname;
 }
 
+/** Management URL the NetBird client uses to register this machine. */
+export function managementUrl(apiUrl: string): string {
+  const peers = new URL(peersUrl(apiUrl));
+  const port = peers.port || (peers.protocol === "https:" ? "443" : "80");
+  // A split self-hosted install serves the REST API on 33073 and the client on 443.
+  const clientPort = port === "33073" ? "443" : port;
+  return `${peers.protocol}//${peers.hostname}:${clientPort}`;
+}
+
+export function setupKeysUrl(apiUrl: string): string {
+  const url = new URL(peersUrl(apiUrl));
+  url.pathname = url.pathname.replace(/\/peers$/, "/setup-keys");
+  return url.toString();
+}
+
+/** A NetBird setup key. Rejects anything that is not the key itself. */
+export function cleanSetupKey(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const key = value.trim();
+  if (key.length < 8 || key.length > 128) return null;
+  if (!/^[A-Za-z0-9-]+$/.test(key)) return null;
+  return key;
+}
+
+/** Hostname NetBird will show for this server. One DNS label. */
+export function cleanHostname(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.trim();
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(name)) {
+    return null;
+  }
+  return name;
+}
+
 export function parsePeers(body: unknown): NetbirdPeer[] {
   if (!Array.isArray(body)) {
     throw new NetbirdRequestError("invalid_peers", 502);
@@ -77,6 +135,7 @@ export function parsePeers(body: unknown): NetbirdPeer[] {
       name: named.slice(0, 255),
       ip,
       connected: row.connected === true,
+      sshEnabled: row.ssh_enabled === true || row.sshEnabled === true,
     });
   }
   return peers;
