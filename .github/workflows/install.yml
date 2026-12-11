@@ -9,9 +9,6 @@ on:
     workflows: ["Release"]
     types: [completed]
   workflow_dispatch:
-  push:
-    branches:
-      - cursor/install-termix-963e
 
 permissions: {}
 
@@ -21,7 +18,7 @@ concurrency:
 
 jobs:
   install:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
