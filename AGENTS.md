@@ -18,7 +18,7 @@ npm run build
 npm run migrations
 ```
 
-A push to a `dev-X.Y.Z` branch publishes that version through `.github/workflows/release.yml`. Use workflow_dispatch on that file for a beta or a dry run.
+A push to a `dev-X.Y.Z` branch publishes that version through `.github/workflows/release.yml`. Use workflow_dispatch on that file for a beta or a dry run. `.github/workflows/install.yml` then installs that package on the Termix server. The API key is the `TERMIX_API_KEY` Actions secret. Never commit it.
 
 ## About this plugin
 

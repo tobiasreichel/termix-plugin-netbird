@@ -1,0 +1,58 @@
+name: Install
+
+# After Release publishes a package, install that package on the Termix
+# server. The API key is the TERMIX_API_KEY Actions secret. Plugin developer
+# mode has to be on. workflow_dispatch installs the latest release.
+
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: termix-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download the built package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release
+          tag="$(gh release list --limit 1 --json tagName --jq '.[0].tagName')"
+          if [ -z "$tag" ]; then
+            echo "No release to install."
+            exit 1
+          fi
+          echo "Installing $tag"
+          gh release download "$tag" --pattern '*.tmxplug' --dir release --clobber
+
+      - name: Install on Termix
+        env:
+          TERMIX_API_KEY: ${{ secrets.TERMIX_API_KEY }}
+          TERMIX_SERVER_URL: http://130.61.150.49:8080
+        run: |
+          if [ -z "$TERMIX_API_KEY" ]; then
+            echo "The TERMIX_API_KEY Actions secret is not set."
+            exit 1
+          fi
+          node scripts/install-on-termix.mjs release/*.tmxplug

@@ -104,6 +104,8 @@ Cut a release from a `dev-X.Y.Z` branch with the [Release](https://github.com/to
 
 No secret is required. `TERMIX_PAT` is only needed when that dev branch changes `.github/workflows`. `TERMIX_PLUGIN_SIGNING_KEY` adds your own signature next to GitHub build provenance.
 
+When that release succeeds, the [Install](https://github.com/tobiasreichel/termix-plugin-netbird/actions/workflows/install.yml) workflow downloads the package and installs it on the Termix server. It reads the `TERMIX_API_KEY` Actions secret. Plugin developer mode has to be on.
+
 <br />
 
 ## Develop
